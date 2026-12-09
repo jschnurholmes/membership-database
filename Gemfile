@@ -12,8 +12,6 @@ gem 'mysql2', '~> 0.5.6'
 gem 'haml', '~> 6.3'
 gem 'haml-rails', '~> 2.1'
 
-# Use jbuilder for JSON APIs
-gem 'jbuilder', '~> 2.12'
 
 # Use puma as the app server
 gem 'puma', '~> 6.4'
@@ -60,6 +58,9 @@ gem 'discard', '~> 1.3'
 
 # Authentication
 gem 'devise', '~> 4.9'
+
+# Authorization
+gem 'pundit', '~> 2.5'
 
 # ActionMailer delivery via SES using the ECS task's IAM role, no stored SMTP credentials
 gem 'aws-sdk-rails'

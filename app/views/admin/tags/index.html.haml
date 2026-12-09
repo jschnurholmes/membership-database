@@ -1,0 +1,36 @@
+- model_class = Tag
+.content-header
+  %h1
+    = t('.title', default: model_class.model_name.human.pluralize.titleize)
+    = link_to t('.new', default: t('helpers.links.new')), new_admin_tag_path, class: 'btn btn-primary'
+
+%p Tags with a color highlight the rows of people who have them. When someone has more than one colored tag, the color of the tag with the highest priority is used.
+
+%table.table
+  %thead
+    %tr
+      %th{scope: 'col'}= model_class.human_attribute_name(:name)
+      %th{scope: 'col'}= model_class.human_attribute_name(:color)
+      %th{scope: 'col'}= model_class.human_attribute_name(:priority)
+      %th{scope: 'col'} People
+      %th{scope: 'col'}= t('.actions', default: t('helpers.actions'))
+  %tbody
+    - @tags.each do |tag|
+      - report_labels = tag.reports_using_name
+      %tr
+        %td
+          = tag.name
+          - if report_labels.any?
+            %span.badge.text-bg-info Report default
+        %td
+          - if tag.color
+            %span.d-inline-block.border.align-middle{ style: "width: 1.5em; height: 1.5em; background-color: ##{tag.color};", 'aria-hidden' => 'true' }
+            = "##{tag.color}"
+          - else
+            None
+        %td= tag.priority
+        %td= tag.people_with_tag
+        %td
+          = link_to t('.edit', default: t('helpers.links.edit')), edit_admin_tag_path(tag), class: 'btn btn-sm btn-primary'
+          - if tag.people_with_tag.zero? && report_labels.empty?
+            = button_to t('.destroy', default: t('helpers.links.destroy')), admin_tag_path(tag), method: :delete, class: 'btn btn-sm btn-danger', form_class: 'd-inline', data: { confirm: "Delete the tag #{tag.name}?" }

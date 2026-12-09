@@ -60,6 +60,19 @@ module Reports
       REPORTS.key?(key.to_s.to_sym)
     end
 
+    def self.labels_defaulting_to_tag(tag_name)
+      REPORTS.values.select { |report| Array(report.dig(:defaults, :tag_names)).include?(tag_name) }.map { |report| report[:label] }
+    end
+
+    DEFAULT_VISIBLE_ROLES = %w[manager].freeze
+
+    def self.visible_to(role)
+      return [] if role.blank?
+
+      settings = ReportVisibility.settings
+      all.select { |report| report.visible_to?(role, settings) }
+    end
+
     def self.find(key)
       key = key.to_sym
       raise ArgumentError, "unknown report: #{key}" unless REPORTS.key?(key)
@@ -71,6 +84,15 @@ module Reports
 
     def initialize(key)
       @key = key.to_sym
+    end
+
+    def visible_to?(role, settings = ReportVisibility.settings)
+      setting = settings.dig(key.to_s, role.to_s)
+      setting.nil? ? DEFAULT_VISIBLE_ROLES.include?(role.to_s) : setting
+    end
+
+    def visibility_saved?(settings = ReportVisibility.settings)
+      settings.key?(key.to_s)
     end
 
     def label

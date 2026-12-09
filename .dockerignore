@@ -11,6 +11,7 @@ vendor/bundle
 .env
 .env.*
 bin/release
+buildspec.yml
 docker-compose.yml
 .dockerignore
 *.md

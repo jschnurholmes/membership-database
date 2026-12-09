@@ -1,0 +1,2 @@
+class MailingPreferencePolicy < AdminOnlyPolicy
+end

@@ -1,0 +1,10 @@
+- model_class = MembershipPeriod
+.content-header
+  %h1= t('.title', default: [:'helpers.titles.edit', 'Edit %{model}'], model: model_class.model_name.human.titleize)
+- if @membership_period.expired?
+  - history_count = @membership_period.membership_records.count
+  .alert.alert-warning
+    = "This period ended on #{@membership_period.expiration_date_in_database.strftime(MembershipPeriod::FORMAT_STRING)}."
+    - if history_count.positive?
+      = "It's part of the membership history of #{pluralize(history_count, 'membership')}, so changing its dates changes their history."
+= render 'form'

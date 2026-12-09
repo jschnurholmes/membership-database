@@ -6,6 +6,7 @@ Rails.application.routes.draw do
   get 'up/db' => 'health#db'
 
   devise_for :users
+  resource :account_password, path: 'account/password', only: [:edit, :update]
 
   resources :memberships do
     member do
@@ -13,8 +14,6 @@ Rails.application.routes.draw do
     end
   end
 
-  get 'people/member_list', to: 'people#member_list'
-  get 'people/membership_cards', to: 'people#membership_cards'
   resources :people do
     member do
       get 'qr_code', to: 'people#qr_code'
@@ -35,6 +34,30 @@ Rails.application.routes.draw do
   post 'reports/member_list',        to: 'reports#member_list'
   get 'reports/membership_cards',    to: 'reports#membership_cards', as: :reports_membership_cards
   post 'reports/membership_cards',   to: 'reports#membership_cards'
+
+  namespace :admin do
+    resources :membership_periods, except: :show
+    resources :tags, except: :show
+    resources :mailing_preferences, except: :show
+    resources :states, except: :show
+    resources :address_types, except: :show
+    resources :email_types, except: :show
+    resources :phone_types, except: :show
+    resource :report_visibility, only: [:edit, :update]
+    resources :membership_types, except: :show do
+      member do
+        patch :restore
+      end
+    end
+    resources :users, only: [:index, :new, :create, :edit, :update, :destroy] do
+      member do
+        post :resend_invitation
+        patch :deactivate
+        patch :reactivate
+      end
+      resource :password, only: [:edit, :update], controller: 'user_passwords'
+    end
+  end
 
   root 'memberships#index'
 

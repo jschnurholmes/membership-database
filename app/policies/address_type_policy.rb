@@ -1,0 +1,2 @@
+class AddressTypePolicy < AdminOnlyPolicy
+end

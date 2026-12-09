@@ -1,0 +1,23 @@
+.content-header
+  %h1
+    = model.model_name.human.pluralize.titleize
+    = link_to t('helpers.links.new'), new_polymorphic_path([:admin, model]), class: 'btn btn-primary'
+
+%table.table.table-striped
+  %thead
+    %tr
+      - list_columns.each do |column|
+        %th{scope: 'col'}= model.human_attribute_name(column)
+      %th{scope: 'col'} Used by
+      %th{scope: 'col'}= t('helpers.actions')
+  %tbody
+    - @records.each do |record|
+      - uses = @uses.fetch(record.id, 0)
+      %tr
+        - list_columns.each do |column|
+          %td= record.public_send(column)
+        %td= pluralize(uses, model::USE_NOUN)
+        %td
+          = link_to t('helpers.links.edit'), edit_polymorphic_path([:admin, record]), class: 'btn btn-sm btn-primary'
+          - if uses.zero?
+            = button_to t('helpers.links.destroy'), polymorphic_path([:admin, record]), method: :delete, class: 'btn btn-sm btn-danger', form_class: 'd-inline', data: { confirm: "Delete #{record.name}?" }

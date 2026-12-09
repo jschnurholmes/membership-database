@@ -1,0 +1,23 @@
+.content-header
+  %h1 Report Visibility
+%p Choose which roles can see each report. Each role is set separately. A report marked Default hasn't been saved here yet, and is visible to managers only.
+
+= form_with url: admin_report_visibility_path, method: :patch do
+  %table.table
+    %thead
+      %tr
+        %th{scope: 'col'} Report
+        - @roles.each do |role|
+          %th{scope: 'col'}= role.humanize
+    %tbody
+      - @reports.each do |report|
+        %tr
+          %th{scope: 'row'}
+            = report.label
+            - unless report.visibility_saved?(@settings)
+              %span.badge.text-bg-secondary Default
+          - @roles.each do |role|
+            %td
+              = hidden_field_tag "visibility[#{report.key}][#{role}]", '0', id: nil
+              = check_box_tag "visibility[#{report.key}][#{role}]", '1', report.visible_to?(role, @settings), id: "visibility-#{report.key}-#{role}", class: 'form-check-input', 'aria-label' => "#{role.humanize} can see #{report.label}"
+  = submit_tag 'Save', class: 'btn btn-primary'

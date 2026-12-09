@@ -1,0 +1,30 @@
+- model_class = MembershipPeriod
+.content-header
+  %h1
+    = t('.title', default: model_class.model_name.human.pluralize.titleize)
+    = link_to t('.new', default: t('helpers.links.new')), new_admin_membership_period_path, class: 'btn btn-primary'
+
+%p New memberships and renewals use the period with the latest expiration date, marked Latest below.
+
+%table.table.table-striped
+  %thead
+    %tr
+      %th{scope: 'col'}= model_class.human_attribute_name(:effective_date)
+      %th{scope: 'col'}= model_class.human_attribute_name(:expiration_date)
+      %th{scope: 'col'} Memberships
+      %th{scope: 'col'}= t('.actions', default: t('helpers.actions'))
+  %tbody
+    - @membership_periods.each do |period|
+      %tr
+        %td
+          = period.effective_date&.strftime(MembershipPeriod::FORMAT_STRING)
+          - if period == @latest_period
+            %span.badge.text-bg-primary Latest
+        %td= period.expiration_date&.strftime(MembershipPeriod::FORMAT_STRING)
+        %td= period.records_count
+        %td
+          = link_to t('.edit', default: t('helpers.links.edit')), edit_admin_membership_period_path(period), class: 'btn btn-sm btn-primary'
+          - if period.records_count.zero?
+            = link_to t('.destroy', default: t('helpers.links.destroy')), admin_membership_period_path(period), method: :delete, data: { confirm: t('.confirm', default: t('helpers.links.confirm')) }, class: 'btn btn-sm btn-danger'
+          - else
+            %span.text-muted In use

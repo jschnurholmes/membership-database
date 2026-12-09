@@ -7,3 +7,8 @@
         .form-check
           %input.form-check-input{ type: 'checkbox', name: 'q[with_membership_types][]', value: membership_type.id, id: "membership-type-filter-#{membership_type.id}", checked: selected_ids.include?(membership_type.id.to_s) }
           %label.form-check-label{ for: "membership-type-filter-#{membership_type.id}" }= membership_type.name
+    - if MembershipType.deleted_in_use?
+      .col-md-4
+        .form-check
+          %input.form-check-input{ type: 'checkbox', name: 'q[with_membership_types][]', value: MembershipType::DELETED_FILTER_VALUE, id: 'membership-type-filter-deleted', checked: selected_ids.include?(MembershipType::DELETED_FILTER_VALUE) }
+          %label.form-check-label{ for: 'membership-type-filter-deleted' }= MembershipType::DELETED_LABEL

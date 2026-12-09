@@ -1,0 +1,24 @@
+- assignable_roles = policy(@user).assignable_roles
+= form_with model: [:admin, @user], class: 'col-md-4' do |f|
+  - if @user.errors.any?
+    .alert.alert-danger{role: 'alert'}
+      %ul.mb-0
+        - @user.errors.full_messages.each do |message|
+          %li= message
+  .mb-3
+    = f.label :email, class: 'form-label'
+    = f.email_field :email, class: 'form-control', required: true
+  .mb-3
+    - if assignable_roles.any?
+      = f.label :role, class: 'form-label'
+      - if @user.new_record?
+        = f.select :role, assignable_roles.map { |role| [role.humanize, role] }, { include_blank: 'Choose a role' }, class: 'form-select', required: true
+      - else
+        = f.select :role, assignable_roles.map { |role| [role.humanize, role] }, {}, class: 'form-select'
+    - else
+      %span.form-label.d-block Role
+      %p.mb-0= @user.role.humanize
+      %p.form-text= @user == current_user ? "You can't change your own role." : "You can't change this user's role."
+  .form-actions
+    = f.submit submit_label, class: 'btn btn-primary'
+    = link_to t('.cancel', default: t('helpers.links.cancel')), admin_users_path, class: 'btn'

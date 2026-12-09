@@ -20,7 +20,7 @@ pre {
 
 a {
   color: #000;
-  &:visited {
+  &:not(.btn):visited {
     color: #666;
   }
   &:hover {
@@ -40,9 +40,12 @@ div {
 }
 
 .field_with_errors {
-  padding: 2px;
-  background-color: red;
-  display: table;
+  display: contents;
+}
+
+.field_with_errors .form-control,
+.field_with_errors .form-select {
+  border-color: var(--bs-form-invalid-border-color);
 }
 
 #error_explanation {
@@ -66,4 +69,8 @@ div {
     font-size: 12px;
     list-style: square;
   }
+}
+
+div.page-content {
+  padding: 10px;
 }

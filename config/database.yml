@@ -36,3 +36,5 @@ production:
   port: <%= ENV.fetch("DB_PORT") { 3306 } %>
   username: <%= ENV.fetch("DB_USERNAME") { nil } %>
   password: <%= ENV.fetch("DB_PASSWORD") { nil } %>
+  ssl_mode: verify_identity
+  sslca: <%= Rails.root.join("config/certs/rds-global-bundle.pem") %>

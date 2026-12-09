@@ -15,10 +15,43 @@
           %ul.dropdown-menu{"aria-labelledby" => "reportsDropdown"}
             %li
               = link_to 'List Reports', reports_path, class: 'dropdown-item'
-            %li
-              %hr.dropdown-divider
-            - Reports::Definition.all.each do |report|
+            - visible_reports = Reports::Definition.visible_to(current_user&.role)
+            - if visible_reports.any?
               %li
-                = report_menu_link(report, 'dropdown-item')
-      .d-flex
+                %hr.dropdown-divider
+              - visible_reports.each do |report|
+                %li
+                  = report_menu_link(report, 'dropdown-item')
+        - lookup_lists = [[AddressType, 'Address Types', admin_address_types_path], [EmailType, 'Email Types', admin_email_types_path], [MailingPreference, 'Mailing Preferences', admin_mailing_preferences_path], [PhoneType, 'Phone Types', admin_phone_types_path], [State, 'States', admin_states_path]].select { |klass, _label, _path| policy(klass).index? }
+        - if policy(MembershipPeriod).index? || policy(MembershipType).index? || policy(Tag).index? || policy(User).index? || policy(:report_visibility).update? || lookup_lists.any?
+          %li.nav-item.dropdown
+            %a.nav-link.dropdown-toggle#adminDropdown{class: ('active' if controller_path.start_with?('admin/')), "aria-expanded" => "false", "data-bs-toggle" => "dropdown", href: "#", role: "button"}
+              Admin
+            %ul.dropdown-menu{"aria-labelledby" => "adminDropdown"}
+              - if policy(MembershipPeriod).index?
+                %li
+                  = link_to 'Membership Periods', admin_membership_periods_path, class: 'dropdown-item'
+              - if policy(MembershipType).index?
+                %li
+                  = link_to 'Membership Types', admin_membership_types_path, class: 'dropdown-item'
+              - if policy(Tag).index?
+                %li
+                  = link_to 'Tags', admin_tags_path, class: 'dropdown-item'
+              - if policy(User).index?
+                %li
+                  = link_to 'Users', admin_users_path, class: 'dropdown-item'
+              - if policy(:report_visibility).update?
+                %li
+                  = link_to 'Report Visibility', edit_admin_report_visibility_path, class: 'dropdown-item'
+              - if lookup_lists.any?
+                %li
+                  %hr.dropdown-divider
+                %li
+                  %h6.dropdown-header Lookup lists
+                - lookup_lists.each do |_klass, label, path|
+                  %li
+                    = link_to label, path, class: 'dropdown-item'
+      .d-flex.gap-2
+        - if user_signed_in?
+          = link_to 'Change password', edit_account_password_path, class: 'btn btn-outline-light'
         = link_to t('.sign_out', default: t("helpers.links.sign_out", default: 'Sign Out')), destroy_user_session_path, method: :delete, data: { confirm: t('.confirm', default: t("helpers.links.confirm", default: 'Are you sure?')) }, class: 'btn btn-danger'

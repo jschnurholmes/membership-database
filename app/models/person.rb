@@ -29,7 +29,7 @@ class Person < ApplicationRecord
   }
 
   scope :with_membership_types, ->(*ids) {
-    where(id: joins(:memberships).where(memberships: { membership_type_id: ids.flatten }).select(:id))
+    where(id: joins(:memberships).where(memberships: { membership_type_id: MembershipType.ids_for_filter(ids) }).select(:id))
   }
 
   scope :with_mailing_preferences, ->(*ids) {

@@ -1,0 +1,7 @@
+<p>Hello <%= @resource.email %>!</p>
+
+<p>An account has been created for you on the CD*NY Membership Database. Use the link below to choose your password.</p>
+
+<p><%= link_to 'Choose my password', edit_password_url(@resource, reset_password_token: @token) %></p>
+
+<p>The link expires in <%= Devise.reset_password_within.inspect %>. If it has expired, use "Forgot your password?" on the <%= link_to 'sign-in page', new_user_session_url %> to get a new one.</p>

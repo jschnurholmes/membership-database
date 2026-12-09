@@ -1,0 +1,2 @@
+class PhoneTypePolicy < AdminOnlyPolicy
+end

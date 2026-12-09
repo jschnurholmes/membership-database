@@ -2,10 +2,13 @@
   %h1
     = t '.title', :default => 'Reports'
 
-%ul.nav.nav-pills.flex-column
-  - Reports::Definition.all.each do |report|
-    %li.nav-item
-      = report_menu_link(report, 'nav-link')
+- if @reports.any?
+  %ul.nav.nav-pills.flex-column
+    - @reports.each do |report|
+      %li.nav-item
+        = report_menu_link(report, 'nav-link')
+- else
+  %p No reports are available to your role.
 
 %h4 Members: #{Person.active_on(Organization.today).count}
 .membership-types
@@ -15,3 +18,7 @@
     - if cnt > 0
       .membership-type{ style: 'float: left' }
         =  mt.name + ":" + cnt.to_s
+  - deleted_cnt = MembershipType.deleted.ids.sum { |id| counts.fetch(id, 0) }
+  - if deleted_cnt > 0
+    .membership-type{ style: 'float: left' }
+      = MembershipType::DELETED_LABEL + ":" + deleted_cnt.to_s

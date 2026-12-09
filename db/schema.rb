@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.2].define(version: 2026_10_09_020000) do
+ActiveRecord::Schema[7.2].define(version: 2026_12_07_052511) do
   create_table "address_types", id: :integer, charset: "utf8mb4", collation: "utf8mb4_general_ci", force: :cascade do |t|
     t.string "name"
     t.boolean "primary?"
@@ -135,6 +135,15 @@ ActiveRecord::Schema[7.2].define(version: 2026_10_09_020000) do
     t.datetime "updated_at", precision: nil
   end
 
+  create_table "report_visibilities", charset: "utf8mb4", collation: "utf8mb4_general_ci", force: :cascade do |t|
+    t.string "report_key", null: false
+    t.string "role", null: false
+    t.boolean "visible", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["report_key", "role"], name: "index_report_visibilities_on_report_key_and_role", unique: true
+  end
+
   create_table "states", id: :integer, charset: "utf8mb4", collation: "utf8mb4_general_ci", force: :cascade do |t|
     t.string "name"
     t.string "abbreviation"
@@ -163,7 +172,14 @@ ActiveRecord::Schema[7.2].define(version: 2026_10_09_020000) do
     t.string "last_sign_in_ip"
     t.datetime "created_at", precision: nil
     t.datetime "updated_at", precision: nil
-    t.index ["email"], name: "index_users_on_email", unique: true
+    t.string "role", null: false
+    t.boolean "invitation_pending", default: false, null: false
+    t.datetime "deactivated_at"
+    t.datetime "discarded_at"
+    t.virtual "undeleted_email", type: :string, as: "if(`discarded_at` is null,`email`,NULL)", stored: true
+    t.index ["discarded_at"], name: "index_users_on_discarded_at"
+    t.index ["email"], name: "index_users_on_email"
     t.index ["reset_password_token"], name: "index_users_on_reset_password_token", unique: true
+    t.index ["undeleted_email"], name: "index_users_on_undeleted_email", unique: true
   end
 end

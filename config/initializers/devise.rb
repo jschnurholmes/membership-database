@@ -96,6 +96,8 @@ Devise.setup do |config|
   # a value of 20 is already extremely slow: approx. 60 seconds for 1 calculation).
   config.stretches = Rails.env.test? ? 1 : 10
 
+  config.send_password_change_notification = true
+
   # Setup a pepper to generate the encrypted password.
   # config.pepper = 'df414bc760a5e7233644178acd44e93dcf1fbf2c4898a0e185a0d65614780aad93447d77a502f8745928552cfec4cac7c6f1f1f32e4f525e36ef599f16a69473'
 

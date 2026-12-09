@@ -29,4 +29,4 @@ MembershipPeriod.create(
 
 
 # Default User
-User.create(email: (ENV['USER'] || 'developer') + '@example.com', password: 'changeme')
+User.create(email: (ENV['USER'] || 'developer') + '@example.com', password: 'changeme', role: 'admin')

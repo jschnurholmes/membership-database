@@ -1,0 +1,20 @@
+= form_with model: [:admin, @record], class: 'col-md-4' do |f|
+  - if @record.errors.any?
+    .alert.alert-danger{role: 'alert'}
+      %ul.mb-0
+        - @record.errors.full_messages.each do |message|
+          %li= message
+  - form_fields.each do |field|
+    .mb-3
+      = f.label field, class: 'form-label'
+      - if field == :abbreviation
+        = f.text_field field, class: 'form-control', required: true, maxlength: 2, autocomplete: 'off'
+      - else
+        = f.text_field field, class: 'form-control', required: true
+  - if @record.respond_to?(:shared_abbreviation_needs_confirmation?) && @record.shared_abbreviation_needs_confirmation?
+    .mb-3.form-check
+      = f.check_box :confirm_shared_abbreviation, class: 'form-check-input'
+      = f.label :confirm_shared_abbreviation, "Yes, #{@record.abbreviation} should be shared with #{@record.states_sharing_abbreviation.to_sentence}", class: 'form-check-label'
+  .form-actions
+    = f.submit nil, class: 'btn btn-primary'
+    = link_to t('helpers.links.cancel'), polymorphic_path([:admin, model]), class: 'btn'

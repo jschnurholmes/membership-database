@@ -129,6 +129,17 @@ MYSQL_USER=members
 MYSQL_PASSWORD=members
 MARIADB_VERSION=10.11
 ```
+
+Optionally, to send email from the development environment through an SMTP server, add these values as well. Unless `SMTP_ENABLED` is `true`, the app writes each email to a file in `tmp/mails` instead of sending it.
+```dotenv
+# Development Email Settings
+SMTP_ENABLED=true
+SMTP_ADDRESS=<SMTP server host>
+SMTP_PORT=587
+SMTP_DOMAIN=<domain to announce to the SMTP server>
+SMTP_USER_NAME=<SMTP account>
+SMTP_PASSWORD=<SMTP account password>
+```
 Save the file.
 
 ### <a name='start-components'></a>Start components

@@ -8,6 +8,7 @@ ECR_URI="$AWS_ACCOUNT.dkr.ecr.$AWS_REGION.amazonaws.com/cdny-members"
 ECS_CLUSTER=cdny-ecs-cluster
 ECS_SERVICE=cdny-members
 TASK_FAMILY=cdny-members
+PIPELINE=cdny-members
 ORIGIN_REF=origin/master
 
 COMMAND="${1:-all}"
@@ -62,7 +63,7 @@ check_origin_master() {
   fi
 
   local reply
-  read -r -p "Continue anyway? (Y/n) " reply
+  read -r -p "Continue anyway? (y/N) " reply
   case "$reply" in
     [Yy]|[Yy][Ee][Ss]) ;;
     *) echo "Aborted." >&2; exit 1 ;;
@@ -86,20 +87,22 @@ push() {
   docker push "$IMAGE"
 }
 
-deploy() {
-  if ! aws ecr describe-images --repository-name cdny-members --image-ids imageTag="$TAG" >/dev/null 2>&1; then
-    echo "Image $IMAGE not found in ECR - push it first (bin/release push) or run 'all'." >&2
-    exit 1
-  fi
+current_task_definition() {
+  aws ecs describe-services --cluster "$ECS_CLUSTER" --services "$ECS_SERVICE" --query 'services[0].taskDefinition' --output text
+}
 
-  echo "Registering new task definition with image $IMAGE"
+deploy_image() {
+  local image="$1" tags="${2:-[]}" base
+  base=$(current_task_definition)
+  echo "Registering new task definition from $base with image $image"
   local tmpfile
   tmpfile=$(mktemp)
   # describe-task-definition returns metadata fields register-task-definition won't accept
-  aws ecs describe-task-definition --task-definition "$TASK_FAMILY" --query 'taskDefinition' \
-    | jq --arg IMAGE "$IMAGE" \
+  aws ecs describe-task-definition --task-definition "$base" --query 'taskDefinition' \
+    | jq --arg IMAGE "$image" --argjson TAGS "$tags" \
       'del(.taskDefinitionArn, .revision, .status, .requiresAttributes, .compatibilities, .registeredAt, .registeredBy)
-       | .containerDefinitions[0].image = $IMAGE' \
+       | .containerDefinitions[0].image = $IMAGE
+       | if $TAGS == [] then . else .tags = $TAGS end' \
     > "$tmpfile"
   aws ecs register-task-definition --cli-input-json "file://$tmpfile"
   rm -f "$tmpfile"
@@ -107,6 +110,15 @@ deploy() {
   echo "Updating service"
   aws ecs update-service --cluster "$ECS_CLUSTER" --service "$ECS_SERVICE" --task-definition "$TASK_FAMILY" > /dev/null
   report_deployment
+}
+
+deploy() {
+  if ! aws ecr describe-images --repository-name cdny-members --image-ids imageTag="$TAG" >/dev/null 2>&1; then
+    echo "Image $IMAGE not found in ECR - push it first (bin/release push) or run 'all'." >&2
+    exit 1
+  fi
+
+  deploy_image "$IMAGE"
 }
 
 # Restarts the tasks on the task definition the service already has - no new
@@ -117,14 +129,244 @@ redeploy() {
   report_deployment
 }
 
+# Converts the CLI's offset timestamps to epoch seconds so sorting survives daylight-saving changes
+JQ_EPOCH='def epoch:
+  capture("^(?<time>\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2})(\\.\\d+)?(?<zone>Z|[+-]\\d{2}:\\d{2})$") as $t
+  | ($t.time + "Z" | fromdateiso8601)
+    - (if $t.zone == "Z" then 0
+       else (if $t.zone[0:1] == "-" then -1 else 1 end) * (($t.zone[1:3] | tonumber) * 3600 + ($t.zone[4:6] | tonumber) * 60)
+       end);'
+
+# Up to the 20 most recent successful deployments, newest first, as [{deployedAt, image, tag, digest, rollback, rollbackFrom}]
+deployment_history() {
+  local deployments arns revisions joined task_definitions tags='{}' arn arn_tags
+  deployments=$(aws ecs list-service-deployments --cluster "$ECS_CLUSTER" --service "$ECS_SERVICE" --status SUCCESSFUL \
+      --query 'serviceDeployments[].{deployedAt: createdAt, revision: targetServiceRevisionArn}' --output json \
+    | jq "$JQ_EPOCH"' sort_by(.deployedAt | epoch) | reverse | .[:20]')
+  arns=$(jq -r '.[].revision' <<< "$deployments")
+  if [[ -z "$arns" ]]; then
+    echo '[]'
+    return
+  fi
+
+  # Unquoted on purpose: one argument per ARN
+  revisions=$(aws ecs describe-service-revisions --service-revision-arns $arns --query 'serviceRevisions' --output json)
+  joined=$(jq -n --argjson deployments "$deployments" --argjson revisions "$revisions" \
+    '$deployments | map(.revision as $arn
+       | ($revisions[] | select(.serviceRevisionArn == $arn)) as $revision
+       | {deployedAt, taskDefinition: $revision.taskDefinition,
+          image: $revision.containerImages[0].image, digest: $revision.containerImages[0].imageDigest})')
+
+  task_definitions=$(jq -r '[.[].taskDefinition] | unique | .[]' <<< "$joined")
+  for arn in $task_definitions; do
+    arn_tags=$(aws ecs describe-task-definition --task-definition "$arn" --include TAGS --query 'tags' --output json)
+    tags=$(jq --arg arn "$arn" --argjson arn_tags "$arn_tags" '. + {($arn): (($arn_tags // []) | from_entries)}' <<< "$tags")
+  done
+
+  # A rollback-to tag only marks a rollback on the revision whose image it names, so tags copied onto later releases don't count
+  jq --argjson tags "$tags" 'map(
+      (.image | split(":") | last) as $tag
+      | $tags[.taskDefinition] as $revision_tags
+      | ($revision_tags["rollback-to"] == $tag) as $is_rollback
+      | . + {tag: $tag, rollback: $is_rollback, rollbackFrom: (if $is_rollback then $revision_tags["rollback-from"] else null end)}
+      | del(.taskDefinition))' <<< "$joined"
+}
+
+current_image() {
+  local task_definition
+  task_definition=$(current_task_definition)
+  aws ecs describe-task-definition --task-definition "$task_definition" --query 'taskDefinition.containerDefinitions[0].image' --output text
+}
+
+check_no_deployment_in_progress() {
+  local deployments
+  deployments=$(aws ecs describe-services --cluster "$ECS_CLUSTER" --services "$ECS_SERVICE" \
+    --query 'services[0].deployments[].[status,rolloutState]' --output text)
+  if [[ "$deployments" != $'PRIMARY\tCOMPLETED' ]]; then
+    echo "The service has a deployment in progress - wait for it to finish before rolling back:" >&2
+    echo "$deployments" >&2
+    exit 1
+  fi
+}
+
+check_image_unchanged() {
+  local tag="${1##*:}" digest="$2" output
+  if ! output=$(aws ecr describe-images --repository-name cdny-members --image-ids imageTag="$tag" \
+      --query 'imageDetails[0].imageDigest' --output text 2>&1); then
+    if grep -q ImageNotFoundException <<< "$output"; then
+      echo "$tag is no longer in ECR - the repository's lifecycle policy may have expired it." >&2
+    else
+      echo "$output" >&2
+    fi
+    exit 1
+  fi
+
+  if [[ "$output" != "$digest" ]]; then
+    echo "$tag in ECR is $output, but the deployment ran $digest - refusing to deploy a different image." >&2
+    exit 1
+  fi
+}
+
+confirm_rollback() {
+  local current="$1" target="$2" deployed_at="$3"
+  echo "Currently running: $current"
+  echo "Roll back to:      $target (deployed $deployed_at)"
+
+  if [[ ! -t 0 ]]; then
+    echo "Not running interactively - cannot ask for confirmation. Aborting." >&2
+    exit 1
+  fi
+
+  local reply
+  read -r -p "Continue? (y/N) " reply
+  case "$reply" in
+    [Yy]|[Yy][Ee][Ss]) ;;
+    *) echo "Aborted." >&2; exit 1 ;;
+  esac
+}
+
+# Redeploys an earlier successful deployment's image onto the current task definition - no git state involved.
+rollback() {
+  local requested="${1:-}" history current current_tag target
+  history=$(deployment_history)
+
+  if [[ "$requested" == "--list" ]]; then
+    jq -r '[.[] | .rollbackFrom // empty] as $rolled_away
+      | .[] | "\(.deployedAt)  \(.tag)  \(.digest)"
+        + (if .rollback then "  rollback from \(.rollbackFrom)"
+           elif (.tag | IN($rolled_away[])) then "  rolled back from"
+           else "" end)' <<< "$history"
+    return
+  fi
+
+  check_no_deployment_in_progress
+  current=$(current_image)
+  current_tag="${current##*:}"
+  if [[ -n "$requested" ]]; then
+    target=$(jq -c --arg tag "$requested" 'map(select(.tag == $tag)) | first // empty' <<< "$history")
+  else
+    # One release older than the current one, skipping rollbacks and releases already rolled back from
+    target=$(jq -c --arg current "$current_tag" '
+      [.[] | .rollbackFrom // empty] as $rolled_away
+      | map(select(.rollback | not)) as $releases
+      | ($releases | map(.tag) | index($current)) as $position
+      | if $position == null then empty
+        else $releases[$position + 1:]
+          | map(select(.tag != $current and (.tag | IN($rolled_away[]) | not)))
+          | first // empty
+        end' <<< "$history")
+  fi
+  if [[ -z "$target" ]]; then
+    echo "No release to roll back to among the last 20 successful deployments - see: bin/release rollback --list" >&2
+    exit 1
+  fi
+
+  local target_image target_tag target_digest rollback_tags
+  target_image=$(jq -r .image <<< "$target")
+  target_tag=$(jq -r .tag <<< "$target")
+  target_digest=$(jq -r .digest <<< "$target")
+  if [[ "$target_image" == "$current" ]]; then
+    echo "The service is already running $target_image." >&2
+    exit 1
+  fi
+  if jq -e --arg tag "$target_tag" '[.[] | .rollbackFrom // empty] | index($tag) != null' <<< "$history" > /dev/null; then
+    echo "Warning: production was previously rolled back from $target_tag." >&2
+  fi
+
+  check_image_unchanged "$target_image" "$target_digest"
+  confirm_rollback "$current" "$target_image" "$(jq -r .deployedAt <<< "$target")"
+  rollback_tags=$(jq -n --arg to "$target_tag" --arg from "$current_tag" \
+    '[{key: "rollback-to", value: $to}, {key: "rollback-from", value: $from}]')
+  deploy_image "$target_image" "$rollback_tags"
+  echo "This rollback lasts until the next push to master deploys master's tip again - revert the bad commit on master to keep it."
+}
+
+commit_summary() {
+  local sha="$1"
+  git log -1 --format='%h %s' "$sha" 2>/dev/null || echo "${sha:0:7} (not in this clone - git fetch to see it)"
+}
+
+release_kind() {
+  local tag="$1" rollback_from="$2"
+  if [[ -n "$rollback_from" ]]; then
+    echo "rollback from $rollback_from"
+  elif [[ "$tag" == ci-* ]]; then
+    echo "pipeline release"
+  elif [[ "$tag" == manual-* ]]; then
+    echo "manual release (bin/release)"
+  else
+    echo "release"
+  fi
+}
+
+print_pipeline_status() {
+  local execution stages commit
+  execution=$(aws codepipeline list-pipeline-executions --pipeline-name "$PIPELINE" --max-items 1 \
+    --query 'pipelineExecutionSummaries[0]' --output json)
+  if [[ "$execution" == null ]]; then
+    echo "  No runs yet"
+    return
+  fi
+
+  stages=$(aws codepipeline get-pipeline-state --name "$PIPELINE" \
+    --query 'stageStates[].{stage: stageName, status: latestExecution.status, execution: latestExecution.pipelineExecutionId}' --output json)
+  commit=$(commit_summary "$(jq -r '.sourceRevisions[0].revisionId' <<< "$execution")")
+  jq -r --argjson stages "$stages" --arg commit "$commit" "$JQ_EPOCH"'
+    .pipelineExecutionId as $id
+    | "  Last run:  \(.status), started \(.startTime | epoch | strflocaltime("%Y-%m-%d %H:%M %Z"))",
+      "  Commit:    \($commit)",
+      "  Stages:    \($stages | map("\(.stage) \(if .execution == $id then .status else "not started" end)") | join(", "))"' <<< "$execution"
+}
+
+print_deployment() {
+  local deployment="$1" definition tag rollback_from
+  definition=$(aws ecs describe-task-definition --task-definition "$(jq -r .taskDefinition <<< "$deployment")" --include TAGS --output json)
+  tag=$(jq -r '.taskDefinition.containerDefinitions[0].image | split(":") | last' <<< "$definition")
+  rollback_from=$(jq -r --arg tag "$tag" '(.tags // []) | from_entries | if .["rollback-to"] == $tag then .["rollback-from"] else "" end' <<< "$definition")
+
+  jq -r --arg tag "$tag" --arg kind "$(release_kind "$tag" "$rollback_from")" --arg commit "$(commit_summary "${tag#*-}")" "$JQ_EPOCH"'
+    "  \(if .status == "PRIMARY" then "Release:  " else "Replacing:" end) \($tag) - \($kind)",
+    "  Commit:    \($commit)",
+    "  Revision:  \(.taskDefinition | split("/") | last)",
+    "  Started:   \(.createdAt | epoch | strflocaltime("%Y-%m-%d %H:%M %Z"))",
+    "  Rollout:   \(.rolloutState)\(if (.rolloutStateReason // "") != "" then " - \(.rolloutStateReason)" else "" end)",
+    "  Tasks:     \(.runningCount) of \(.desiredCount) running\(if .pendingCount > 0 then ", \(.pendingCount) pending" else "" end)"' <<< "$deployment"
+}
+
+# Read-only summary of the latest release, or of a release that's still in progress
+info() {
+  local deployments
+  echo "Pipeline ($PIPELINE)"
+  print_pipeline_status
+  echo
+
+  deployments=$(aws ecs describe-services --cluster "$ECS_CLUSTER" --services "$ECS_SERVICE" --query 'services[0].deployments' --output json)
+  if [[ "$(jq -r 'map("\(.status) \(.rolloutState)") | join(",")' <<< "$deployments")" == "PRIMARY COMPLETED" ]]; then
+    echo "Production"
+  else
+    echo "Deployment in progress"
+  fi
+
+  local count index
+  count=$(jq length <<< "$deployments")
+  for (( index = 0; index < count; index++ )); do
+    (( index > 0 )) && echo
+    print_deployment "$(jq -c ".[$index]" <<< "$deployments")"
+  done
+}
+
 case "$COMMAND" in
   build) check_clean_tree; check_origin_master; build ;;
   push) push ;;
   deploy) check_origin_master; deploy ;;
   redeploy) redeploy ;;
+  rollback) rollback "${2:-}" ;;
+  info) info ;;
   all) check_clean_tree; check_origin_master; build; push; deploy ;;
   *)
     echo "Usage: $0 [build|push|deploy|redeploy|all] [--force]" >&2
+    echo "       $0 rollback [<tag>|--list]" >&2
+    echo "       $0 info" >&2
     exit 1
     ;;
 esac

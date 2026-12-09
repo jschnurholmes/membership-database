@@ -1,0 +1,14 @@
+.modal.fade{ id: "renew-modal-#{membership.id}", tabindex: '-1', 'aria-labelledby' => "renew-modal-title-#{membership.id}", 'aria-hidden' => 'true' }
+  .modal-dialog
+    .modal-content
+      = form_with url: renew_membership_path(membership), method: :post do
+        .modal-header
+          %h2.modal-title.fs-5{ id: "renew-modal-title-#{membership.id}" } Renew membership
+          %button.btn-close{ type: 'button', 'data-bs-dismiss' => 'modal', 'aria-label' => 'Close' }
+        .modal-body
+          %p= "This membership's type, #{membership.membership_type.name}, has been deleted. Choose a current type to renew."
+          = label_tag "renew-type-#{membership.id}", 'Membership type', class: 'form-label'
+          = select_tag :membership_type_id, options_from_collection_for_select(MembershipType.all, :id, :name), prompt: 'Choose a type', required: true, id: "renew-type-#{membership.id}", class: 'form-select'
+        .modal-footer
+          %button.btn.btn-secondary{ type: 'button', 'data-bs-dismiss' => 'modal' } Cancel
+          = submit_tag 'Update and renew', class: 'btn btn-success'

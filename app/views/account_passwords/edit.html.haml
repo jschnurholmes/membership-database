@@ -1,0 +1,20 @@
+.content-header
+  %h1 Change Password
+= form_with model: @user, url: account_password_path, method: :patch, class: 'col-md-4' do |f|
+  - if @user.errors.any?
+    .alert.alert-danger{role: 'alert'}
+      %ul.mb-0
+        - @user.errors.full_messages.each do |message|
+          %li= message
+  .mb-3
+    = f.label :current_password, class: 'form-label'
+    = f.password_field :current_password, class: 'form-control', required: true, autocomplete: 'current-password'
+  .mb-3
+    = f.label :password, 'New password', class: 'form-label'
+    = f.password_field :password, class: 'form-control', required: true, autocomplete: 'new-password', 'aria-describedby' => 'password-length-help'
+    %p.form-text#password-length-help= "#{Devise.password_length.min} to #{Devise.password_length.max} characters."
+  .mb-3
+    = f.label :password_confirmation, 'Confirm new password', class: 'form-label'
+    = f.password_field :password_confirmation, class: 'form-control', required: true, autocomplete: 'new-password'
+  .form-actions
+    = f.submit 'Change password', class: 'btn btn-primary'

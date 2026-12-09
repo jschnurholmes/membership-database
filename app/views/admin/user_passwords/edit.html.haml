@@ -1,0 +1,16 @@
+.content-header
+  %h1 Set Password
+%p= "Setting a password for #{@user.email} signs them out everywhere and cancels any invitation or reset link they haven't used. They'll get an email saying their password changed."
+= form_with model: @user, url: admin_user_password_path(@user), method: :patch, class: 'col-md-4' do |f|
+  - if @user.errors.any?
+    .alert.alert-danger{role: 'alert'}
+      %ul.mb-0
+        - @user.errors.full_messages.each do |message|
+          %li= message
+  .mb-3
+    = f.label :password, 'New password', class: 'form-label'
+    = f.text_field :password, value: @new_password, class: 'form-control font-monospace', required: true, autocomplete: 'off', spellcheck: false, 'aria-describedby' => 'new-password-help'
+    %p.form-text#new-password-help Copy this password before saving and pass it on securely. They can change it on their own Change password page.
+  .form-actions
+    = f.submit 'Set password', class: 'btn btn-primary'
+    = link_to t('.cancel', default: t('helpers.links.cancel')), admin_users_path, class: 'btn'

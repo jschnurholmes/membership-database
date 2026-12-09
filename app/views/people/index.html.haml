@@ -1,8 +1,10 @@
 - model_class = Person
+- show_actions = policy(Person).update? || policy(Person).destroy?
 .content-header
   %h1
     =t '.title', :default => model_class.model_name.human.pluralize.titleize
-    = link_to t('.new', :default => t("helpers.links.new")), new_person_path, class: 'btn btn-primary'
+    - if policy(Person).create?
+      = link_to t('.new', :default => t("helpers.links.new")), new_person_path, class: 'btn btn-primary'
 
 = search_form_for @q do |f|
   %h3 Filters
@@ -25,7 +27,8 @@
       %th= sort_link @q, :created_at, model_class.human_attribute_name(:created_at), page: nil
       %th= sort_link @q, :active?, 'Status', page: nil
       %th= sort_link @q, :id, 'Expiration Date', page: nil
-      %th=t '.actions', :default => t("helpers.actions")
+      - if show_actions
+        %th=t '.actions', :default => t("helpers.actions")
   %tbody
     - @people.each do |person|
       %tr{class: person.tags.reject { |tag| tag.color.nil? }.map{|tag| "person-tag-#{tag.name}"}}
@@ -37,10 +40,14 @@
         %td=l person.created_at
         %td= @active_person_ids.include?(person.id) ? 'Active' : 'Inactive'
         %td= person.expiration_date
-        %td
-          = link_to t('.edit', :default => t("helpers.links.edit")), edit_person_path(person), :class => 'btn btn-secondary btn-sm'
-          = link_to t('.destroy', :default => t("helpers.links.destroy")), person_path(person), :method => :delete, :data => { :confirm => t('.confirm', :default => t("helpers.links.confirm", :default => 'Are you sure?')) }, :class => 'btn btn-sm btn-danger'
+        - if show_actions
+          %td
+            - if policy(person).update?
+              = link_to t('.edit', :default => t("helpers.links.edit")), edit_person_path(person), :class => 'btn btn-secondary btn-sm'
+            - if policy(person).destroy?
+              = link_to t('.destroy', :default => t("helpers.links.destroy")), person_path(person), :method => :delete, :data => { :confirm => t('.confirm', :default => t("helpers.links.confirm", :default => 'Are you sure?')) }, :class => 'btn btn-sm btn-danger'
 
 = render 'application/pagination', pagy: @pagy
 
-= link_to t('.new', :default => t("helpers.links.new")), new_person_path, :class => 'btn btn-primary'
+- if policy(Person).create?
+  = link_to t('.new', :default => t("helpers.links.new")), new_person_path, :class => 'btn btn-primary'

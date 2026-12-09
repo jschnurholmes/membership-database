@@ -1,0 +1,5 @@
+.content-header
+  %h1 Invite User
+%p
+  = "They'll get an email with a link to choose their password. The link expires in #{Devise.reset_password_within.inspect}."
+= render 'form', submit_label: 'Send invitation'

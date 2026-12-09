@@ -1,0 +1,28 @@
+- report_labels = @tag.persisted? ? @tag.reports_using_name : []
+= form_with model: [:admin, @tag], class: 'col-md-4' do |f|
+  - if @tag.errors.any?
+    .alert.alert-danger{role: 'alert'}
+      %ul.mb-0
+        - @tag.errors.full_messages.each do |message|
+          %li= message
+  .mb-3
+    = f.label :name, class: 'form-label'
+    = f.text_field :name, class: 'form-control', required: true, readonly: report_labels.any?, pattern: '[A-Za-z0-9_\-]+', 'aria-describedby' => 'tag-name-help'
+    %p.form-text#tag-name-help
+      - if report_labels.any?
+        = "This name can't be changed, because the #{report_labels.to_sentence} #{report_labels.one? ? 'report excludes' : 'reports exclude'} it by default."
+      - else
+        Letters, digits, hyphens, and underscores only.
+  .mb-3.form-check
+    = check_box_tag 'tag[colored]', '1', @tag.color.present?, id: 'tag_colored', class: 'form-check-input'
+    = label_tag 'tag_colored', 'Color rows for people with this tag', class: 'form-check-label'
+  .mb-3
+    = f.label :color, class: 'form-label'
+    = f.color_field :color, value: @tag.color_for_input, class: 'form-control form-control-color'
+  .mb-3
+    = f.label :priority, class: 'form-label'
+    = f.number_field :priority, class: 'form-control', step: 1, 'aria-describedby' => 'tag-priority-help'
+    %p.form-text#tag-priority-help When someone has more than one colored tag, the color of the one with the highest priority is used.
+  .form-actions
+    = f.submit nil, class: 'btn btn-primary'
+    = link_to t('.cancel', default: t('helpers.links.cancel')), admin_tags_path, class: 'btn'

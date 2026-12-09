@@ -1,10 +1,11 @@
 class MembershipsController < ApplicationController
   before_action :authenticate_user!
   before_action :set_membership, only: [:show, :edit, :update, :destroy]
+  after_action :verify_authorized
 
   # GET /memberships
-  # GET /memberships.json
   def index
+    authorize Membership
     @q = Membership.ransack(params[:q])
     respond_to do |format|
       format.html do
@@ -16,57 +17,62 @@ class MembershipsController < ApplicationController
   end
 
   # GET /memberships/1
-  # GET /memberships/1.json
   def show
+    authorize @membership
   end
 
   # GET /memberships/new
   def new
     @membership = Membership.new
+    authorize @membership
     @membership.addresses.build
     @membership.membership_periods << MembershipPeriod.latest
   end
 
   # GET /memberships/1/edit
   def edit
+    authorize @membership
   end
 
   # POST /memberships
-  # POST /memberships.json
   def create
     @membership = Membership.new(membership_params)
+    authorize @membership
     @membership.membership_periods << MembershipPeriod.latest
 
     respond_to do |format|
       if @membership.save
         format.html { redirect_to @membership, notice: 'Membership was successfully created.' }
-        format.json { render :show, status: :created, location: @membership }
       else
         format.html { render :new }
-        format.json { render json: @membership.errors, status: :unprocessable_entity }
       end
     end
   end
 
   # POST /memberships/1/renew
-  # POST /memberships/1/renew.json
   def renew
     @membership = Membership.find(params.require(:id))
+    authorize @membership, :renew?
+    renewed = false
+
+    Membership.transaction do
+      @membership.membership_type = MembershipType.find(params[:membership_type_id]) if params[:membership_type_id].present?
+      renewed = @membership.renew
+      raise ActiveRecord::Rollback unless renewed
+    end
 
     respond_to do |format|
-      if @membership.renew
+      if renewed
         format.html{ redirect_to @membership, notice: "Membership for #{@membership.member_names} is valid for the period #{@membership.membership_periods.latest}" }
-        format.json{ render :show, status: :ok, location: @membership }
       else
-        format.html{ redirect_to @membership, notice: "Membership could not be renewed" }
-        format.json{ render :show, status: :unprocessable_entity, location: @membership }
+        format.html{ redirect_to @membership, alert: "Membership could not be renewed: #{@membership.errors.full_messages.to_sentence}" }
       end
     end
   end
 
   # PATCH/PUT /memberships/1
-  # PATCH/PUT /memberships/1.json
   def update
+    authorize @membership
     respond_to do |format|
       request_params = membership_params
       # Default to an empty array so we can delete all members from a membership
@@ -74,21 +80,18 @@ class MembershipsController < ApplicationController
       request_params[:member_ids] ||= []
       if @membership.update(request_params)
         format.html { redirect_to @membership, notice: 'Membership was successfully updated.' }
-        format.json { render :show, status: :ok, location: @membership }
       else
         format.html { render :edit }
-        format.json { render json: @membership.errors, status: :unprocessable_entity }
       end
     end
   end
 
   # DELETE /memberships/1
-  # DELETE /memberships/1.json
   def destroy
+    authorize @membership
     @membership.destroy
     respond_to do |format|
       format.html { redirect_to memberships_url, notice: 'Membership was successfully destroyed.' }
-      format.json { head :no_content }
     end
   end
 

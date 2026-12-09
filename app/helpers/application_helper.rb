@@ -32,7 +32,10 @@ module ApplicationHelper
 
   def tag_color_styles
     Rails.cache.fetch("tag_color_styles") do
-      Tag.where.not(color: nil).order(:priority).map do |tag|
+      safe_tags = Tag.where.not(color: nil).order(:priority).select do |tag|
+        tag.name.to_s.match?(Tag::NAME_FORMAT) && tag.color.to_s.match?(Tag::COLOR_FORMAT)
+      end
+      safe_tags.map do |tag|
         <<~CSS
           .person-tag-#{tag.name}, .person-tag-#{tag.name} td {
             background-color: ##{tag.color};

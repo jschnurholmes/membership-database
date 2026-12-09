@@ -1,0 +1,16 @@
+= form_with model: [:admin, @membership_period], class: 'col-md-4' do |f|
+  - if @membership_period.errors.any?
+    .alert.alert-danger{role: 'alert'}
+      %ul.mb-0
+        - @membership_period.errors.full_messages.each do |message|
+          %li= message
+  .mb-3
+    = f.label :effective_date, class: 'form-label'
+    = f.date_field :effective_date, class: 'form-control', required: true
+  .mb-3
+    = f.label :expiration_date, class: 'form-label'
+    = f.date_field :expiration_date, class: 'form-control', required: true
+  .form-actions
+    - confirm = ("This period ended on #{@membership_period.expiration_date_in_database.strftime(MembershipPeriod::FORMAT_STRING)}. Are you sure you want to change it?" if @membership_period.expired?)
+    = f.submit nil, class: 'btn btn-primary', data: { confirm: confirm }
+    = link_to t('.cancel', default: t('helpers.links.cancel')), admin_membership_periods_path, class: 'btn'

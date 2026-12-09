@@ -7,12 +7,7 @@
   .row.control-group
     .controls
       = f.label :membership_type_id, :class => 'col-form-label col-md-3'
-      = f.select :membership_type_id, MembershipType.all.collect { |mtype| [mtype.name, mtype.id] }, {}, class: 'form-select col-md-3'
-  -# TODO: Set default values for effective date (today) and expiration date (next cycle)
-  -#.row.control-group.top10
-  -#  .controls
-  -#    = f.label :membership_period_id, :class => 'col-form-label col-md-3'
-  -#    = f.select :membership_period_id, MembershipPeriod.all.reverse_order.collect { |mperiod| [mperiod.to_s, mperiod.id] }, {}, class: 'form-select col-md-3'
+      = f.select :membership_type_id, MembershipType.selectable(@membership.membership_type).collect { |mtype| [mtype.label, mtype.id] }, {}, class: 'form-select col-md-3'
   .row.control-group.top10
     .controls
       =f.label :mailing_preference_id, :class => 'col-form-label col-md-3'

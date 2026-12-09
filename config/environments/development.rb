@@ -56,16 +56,22 @@ Rails.application.configure do
 
   config.action_mailer.perform_deliveries = true
   config.action_mailer.raise_delivery_errors = true
-  config.action_mailer.delivery_method = :smtp
   config.action_mailer.default_options = {from: 'no-reply@cdny.org'}
-  config.action_mailer.smtp_settings = {
-      address:              'smtp.gmail.com',
-      port:                 587,
-      domain:               'cdny.org',
-      user_name:            'sender@cdny.org',
-      password:             'y98yDoU)fXgPJWsXmEW=',
+  if ENV['SMTP_ENABLED'] == 'true'
+    smtp_value = ->(name) { ENV[name].presence || raise(KeyError, "#{name} must be set when SMTP_ENABLED is true") }
+    config.action_mailer.delivery_method = :smtp
+    config.action_mailer.smtp_settings = {
+      address:              smtp_value.('SMTP_ADDRESS'),
+      port:                 Integer(smtp_value.('SMTP_PORT')),
+      domain:               smtp_value.('SMTP_DOMAIN'),
+      user_name:            smtp_value.('SMTP_USER_NAME'),
+      password:             smtp_value.('SMTP_PASSWORD'),
       authentication:       'plain',
-      enable_starttls_auto: true  }
+      enable_starttls_auto: true
+    }
+  else
+    config.action_mailer.delivery_method = :file
+  end
 
   # Annotate rendered view with file names.
   config.action_view.annotate_rendered_view_with_filenames = true

@@ -1,0 +1,4 @@
+- if flash[:notice].is_a?(String)
+  .alert.alert-success{role: 'status'}= flash[:notice]
+- if flash[:alert].is_a?(String)
+  .alert.alert-danger{role: 'alert'}= flash[:alert]

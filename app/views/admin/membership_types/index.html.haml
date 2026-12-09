@@ -1,0 +1,34 @@
+- model_class = MembershipType
+.content-header
+  %h1
+    = t('.title', default: model_class.model_name.human.pluralize.titleize)
+    = link_to t('.new', default: t('helpers.links.new')), new_admin_membership_type_path, class: 'btn btn-primary'
+
+= form_with url: admin_membership_types_path, method: :get, class: 'mb-3' do
+  .form-check
+    = check_box_tag :hide_deleted, '1', @hide_deleted, class: 'form-check-input', data: { auto_submit: true }
+    = label_tag :hide_deleted, 'Hide deleted', class: 'form-check-label'
+  %noscript= submit_tag 'Apply', class: 'btn btn-sm btn-secondary', name: nil
+
+%table.table
+  %thead
+    %tr
+      %th{scope: 'col'}= model_class.human_attribute_name(:name)
+      %th{scope: 'col'}= model_class.human_attribute_name(:cost)
+      %th{scope: 'col'} Memberships
+      %th{scope: 'col'}= t('.actions', default: t('helpers.actions'))
+  %tbody
+    - @membership_types.each do |membership_type|
+      %tr{class: ('table-secondary text-muted' if membership_type.discarded?)}
+        %td
+          = membership_type.name
+          - if membership_type.discarded?
+            %span.badge.text-bg-secondary Deleted
+        %td= number_to_currency(membership_type.cost)
+        %td= membership_type.memberships_in_use
+        %td
+          - if membership_type.discarded?
+            = link_to 'Restore', restore_admin_membership_type_path(membership_type), method: :patch, class: 'btn btn-sm btn-success'
+          - else
+            = link_to t('.edit', default: t('helpers.links.edit')), edit_admin_membership_type_path(membership_type), class: 'btn btn-sm btn-primary'
+            = link_to t('.destroy', default: t('helpers.links.destroy')), admin_membership_type_path(membership_type), method: :delete, data: { confirm: t('.confirm', default: t('helpers.links.confirm')) }, class: 'btn btn-sm btn-danger'

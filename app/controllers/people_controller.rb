@@ -1,23 +1,25 @@
 class PeopleController < ApplicationController
   before_action :authenticate_user!
   before_action :set_person, only: [:show, :edit, :update, :destroy, :qr_code]
+  after_action :verify_authorized
 
   # GET /people
-  # GET /people.json
   def index
+    authorize Person
     @q = Person.ransack(params[:q])
     @pagy, @people = paginate(@q.result.order(:id).preload(:tags, memberships: :membership_periods))
     @active_person_ids = Person.active_on(Organization.today).where(id: @people.map(&:id)).pluck(:id).to_set
   end
 
   # GET /people/1
-  # GET /people/1.json
   def show
+    authorize @person
   end
 
   # GET /people/1/qr_code
   # SVG membership card QR code, generated from the person's own card_data.
   def qr_code
+    authorize @person, :show?
     svg = RQRCode::QRCode.new(@person.card_data).as_svg(module_size: 6, standalone: true, use_path: true)
     render body: svg, content_type: 'image/svg+xml'
   end
@@ -25,51 +27,48 @@ class PeopleController < ApplicationController
   # GET /people/new
   def new
     @person = Person.new
+    authorize @person
     @person.phone_numbers.build
     @person.email_addresses.build
   end
 
   # GET /people/1/edit
   def edit
+    authorize @person
   end
 
   # POST /people
-  # POST /people.json
   def create
     @person = Person.new(person_params)
+    authorize @person
 
     respond_to do |format|
       if @person.save
         format.html { redirect_to @person, notice: 'Person was successfully created.' }
-        format.json { render :show, status: :created, location: @person }
       else
         format.html { render :new }
-        format.json { render json: @person.errors, status: :unprocessable_entity }
       end
     end
   end
 
   # PATCH/PUT /people/1
-  # PATCH/PUT /people/1.json
   def update
+    authorize @person
     respond_to do |format|
       if @person.update(person_params)
         format.html { redirect_to @person, notice: 'Person was successfully updated.' }
-        format.json { render :show, status: :ok, location: @person }
       else
         format.html { render :edit }
-        format.json { render json: @person.errors, status: :unprocessable_entity }
       end
     end
   end
 
   # DELETE /people/1
-  # DELETE /people/1.json
   def destroy
+    authorize @person
     @person.destroy
     respond_to do |format|
       format.html { redirect_to people_url, notice: 'Person was successfully destroyed.' }
-      format.json { head :no_content }
     end
   end
 

@@ -38,7 +38,7 @@ class Membership < ApplicationRecord
     where(id: Person.in_membership_periods(period_ids).joins(:memberships).select('memberships_people.membership_id'))
   }
 
-  scope :with_membership_types, ->(*ids) { where(membership_type_id: ids.flatten) }
+  scope :with_membership_types, ->(*ids) { where(membership_type_id: MembershipType.ids_for_filter(ids)) }
 
   scope :with_mailing_preferences, ->(*ids) { where(mailing_preference_id: ids.flatten) }
 
@@ -49,8 +49,7 @@ class Membership < ApplicationRecord
   }
 
   # Relationships
-  # Optional, as before Rails 5, so renewing a membership on a soft-deleted type still saves.
-  belongs_to :membership_type, optional: true
+  belongs_to :membership_type, -> { with_discarded }, optional: true
   belongs_to :mailing_preference, optional: true
   has_many   :addresses
   has_and_belongs_to_many :members, class_name: 'Person'
@@ -86,6 +85,11 @@ class Membership < ApplicationRecord
   end
 
   def renew
+    if membership_type&.discarded?
+      errors.add(:membership_type, "#{membership_type.name} has been deleted; choose an active type to renew")
+      return false
+    end
+
     current_period = MembershipPeriod.latest
     # require 'pry'; binding.pry
     if membership_periods.include?( current_period )

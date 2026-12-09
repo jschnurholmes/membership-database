@@ -5,6 +5,9 @@ class ApplicationController < ActionController::Base
   before_action :set_cache_buster
 
   include Pagy::Method
+  include Pundit::Authorization
+
+  rescue_from Pundit::NotAuthorizedError, with: :render_forbidden
 
   UTF8_BOM = 0xFEFF.chr( Encoding::UTF_8 ).freeze
 
@@ -18,6 +21,13 @@ class ApplicationController < ActionController::Base
     return [nil, records] if params[:limit] == 'all'
 
     pagy(:offset, records, limit: DEFAULT_PER_PAGE, client_limit: PER_PAGE_OPTIONS.max)
+  end
+
+  def render_forbidden
+    respond_to do |format|
+      format.html { render 'application/forbidden', status: :forbidden }
+      format.any { head :forbidden }
+    end
   end
 
   def set_cache_buster

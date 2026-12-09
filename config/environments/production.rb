@@ -21,6 +21,7 @@ Rails.application.configure do
   # config.action_dispatch.rack_cache = true
 
   # Let CloudFront cache files served from public/ (fingerprinted assets).
+  config.public_file_server.enabled = true
   config.public_file_server.headers = { "cache-control" => "public, max-age=#{1.year.to_i}" }
 
   # Compress JavaScripts and CSS.

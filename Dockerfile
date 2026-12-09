@@ -1,5 +1,5 @@
 # --- Build stage: compile gems and precompile assets ---
-FROM ruby:3.3.6-slim AS builder
+FROM public.ecr.aws/docker/library/ruby:3.3.6-slim AS builder
 
 WORKDIR /app
 
@@ -17,7 +17,7 @@ RUN RAILS_ENV=production SECRET_KEY_BASE=placeholder \
     bundle exec rails assets:precompile
 
 # --- Development stage: full gem set, live code via bind mount ---
-FROM ruby:3.3.6-slim AS development
+FROM public.ecr.aws/docker/library/ruby:3.3.6-slim AS development
 
 WORKDIR /app
 
@@ -33,7 +33,7 @@ EXPOSE 8080
 CMD ["bash", "-c", "rm -f tmp/pids/server.pid && bundle exec rails s -p 8080 -b 0.0.0.0"]
 
 # --- Production stage: lean runtime image ---
-FROM ruby:3.3.6-slim AS production
+FROM public.ecr.aws/docker/library/ruby:3.3.6-slim AS production
 
 WORKDIR /app
 
