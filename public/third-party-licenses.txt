@@ -1,0 +1,44 @@
+THIRD-PARTY LICENSES
+
+This application includes the following software, each distributed under the
+MIT License reproduced below.
+
+Bootstrap (https://getbootstrap.com/)
+Copyright (c) 2011-2025 The Bootstrap Authors
+
+Bootstrap Ruby gem (https://github.com/twbs/bootstrap-rubygem)
+Copyright (c) 2013-2016 Twitter, Inc
+
+Bootstrap Icons (https://icons.getbootstrap.com/)
+Copyright (c) 2019-2024 The Bootstrap Authors
+
+jQuery (https://jquery.com/)
+Copyright OpenJS Foundation and other contributors, https://openjsf.org/
+
+jquery-ujs (https://github.com/rails/jquery-ujs)
+Copyright (c) 2007-2016 Contributors at http://github.com/rails/jquery-ujs/contributors
+
+Popper (https://popper.js.org/)
+Copyright (c) 2019 Federico Zivolo
+
+--------------------------------------------------------------------------------
+
+The MIT License (MIT)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.

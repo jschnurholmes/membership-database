@@ -22,15 +22,6 @@ gem 'sprockets-rails', '~> 3.5'
 # Use SCSS for stylesheets (now using sassc-rails for Rails 7)
 gem 'sassc-rails', '~> 2.1'
 
-# Use importmap for JavaScript (Rails 7 default)
-gem 'importmap-rails', '~> 2.0'
-
-# Hotwire's SPA-like page accelerator
-gem 'turbo-rails', '~> 2.0'
-
-# Hotwire's modest JavaScript framework
-gem 'stimulus-rails', '~> 1.3'
-
 # Use Terser as compressor for JavaScript assets (supports modern ES6+ syntax, unlike Uglifier)
 gem 'terser'
 

@@ -57,7 +57,9 @@ $(document).ready(function() {
         var content = reportFilterModal.find('.modal-content');
         content.html(
             '<div class="modal-body">' +
-            '<div class="uil-ripple-css" style="transform:scale(0.48);"><div></div><div></div></div>' +
+            '<div class="d-flex justify-content-center">' +
+            '<div class="spinner-border text-secondary" role="status"><span class="visually-hidden">Loading...</span></div>' +
+            '</div>' +
             '</div>'
         );
 
