@@ -19,7 +19,7 @@ module LookupValue
     count = uses_count
     return if count.zero?
 
-    errors.add(:base, "#{name} can't be deleted, because #{count} #{self.class::USE_NOUN.pluralize(count)} still use it")
+    errors.add(:base, "#{name} can't be deleted, because #{count} #{self.class::USE_NOUN.pluralize(count)} still #{count == 1 ? 'uses' : 'use'} it")
     throw :abort
   end
 end

@@ -25,8 +25,8 @@
       %th= sort_link @q, :last_name, model_class.human_attribute_name(:last_name), page: nil
       %th= sort_link @q, :preferred_name, model_class.human_attribute_name(:preferred_name), page: nil
       %th= sort_link @q, :created_at, model_class.human_attribute_name(:created_at), page: nil
-      %th= sort_link @q, :active?, 'Status', page: nil
-      %th= sort_link @q, :id, 'Expiration Date', page: nil
+      %th= sort_link @q, :status, 'Status', page: nil
+      %th= sort_link @q, :expiration_date, 'Expiration Date', page: nil
       - if show_actions
         %th=t '.actions', :default => t("helpers.actions")
   %tbody

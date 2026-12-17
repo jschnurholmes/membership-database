@@ -123,10 +123,13 @@ states:
     abbreviation: AA
   - name: Armed Forces Canada
     abbreviation: AE
+    confirm_shared_abbreviation: true
   - name: Armed Forces Europe
     abbreviation: AE
+    confirm_shared_abbreviation: true
   - name: Armed Forces Middle East
     abbreviation: AE
+    confirm_shared_abbreviation: true
   - name: Armed Forces Pacific
     abbreviation: AP
 
@@ -159,7 +162,7 @@ membership_types:
     cost: 200.0
   - name: Student
     cost: 15.0
-  - name: Mailing Only,
+  - name: Mailing Only
     cost: 0.0
 
 tags:

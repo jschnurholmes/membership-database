@@ -42,6 +42,28 @@ class Membership < ApplicationRecord
 
   scope :with_mailing_preferences, ->(*ids) { where(mailing_preference_id: ids.flatten) }
 
+  scope :sort_by_latest_period_asc,  -> { order(Arel.sql("(#{latest_expiration_date_sql}) IS NULL, (#{latest_expiration_date_sql}) ASC")) }
+  scope :sort_by_latest_period_desc, -> { order(Arel.sql("(#{latest_expiration_date_sql}) IS NULL, (#{latest_expiration_date_sql}) DESC")) }
+
+  scope :sort_by_member_names_asc,  -> { order(Arel.sql("(#{member_names_sql}) ASC")) }
+  scope :sort_by_member_names_desc, -> { order(Arel.sql("(#{member_names_sql}) DESC")) }
+
+  def self.latest_expiration_date_sql
+    MembershipRecord.joins(:membership_period).
+      where('membership_records.membership_id = memberships.id').
+      select('MAX(membership_periods.expiration_date)').
+      to_sql
+  end
+
+  def self.member_names_sql
+    present = ->(column) { "IF(TRIM(people.#{column}) <> '', people.#{column}, NULL)" }
+    display_name = "COALESCE(#{present[:preferred_name]}, CONCAT_WS(' ', #{present[:first_name]}, #{present[:middle_name]}, #{present[:last_name]}))"
+    Person.joins('INNER JOIN memberships_people ON memberships_people.person_id = people.id').
+      where('memberships_people.membership_id = memberships.id').
+      select(Arel.sql("GROUP_CONCAT(#{display_name} ORDER BY people.id SEPARATOR ' & ')")).
+      to_sql
+  end
+
   scope :active_on, ->(date) {
     where(id: joins(:membership_periods).
                 where('membership_periods.effective_date <= :date AND membership_periods.expiration_date >= :date', date: date.to_date).
@@ -65,7 +87,11 @@ class Membership < ApplicationRecord
     end
   end
 
-  accepts_nested_attributes_for :addresses, allow_destroy: true
+  accepts_nested_attributes_for :addresses,
+                                allow_destroy: true,
+                                reject_if: proc { |attrs|
+                                  attrs['_destroy'] != '1' && %w[line_1 line_2 city zip_code].all? { |field| attrs[field].blank? }
+                                }
 
   # Automatically set a unique token
   include Tokenable
@@ -101,18 +127,5 @@ class Membership < ApplicationRecord
       self.renewal_date = Time.now
       self.save
     end
-  end
-
-  def self.to_csv
-    csv = "names, line_1, line_2, city, state, zip\n"
-    Membership.all.each do |m|
-      address = m.addresses.first
-      if address.nil?
-        csv << "#{m.member_names}\n"
-      else
-        csv << %|"#{m.member_names}","#{address.line_1}","#{address.line_2}","#{address.city}","#{address.state.abbreviation}","#{address.zip_code}"\n|
-      end
-    end
-    csv
   end
 end

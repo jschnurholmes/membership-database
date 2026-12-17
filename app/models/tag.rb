@@ -23,7 +23,7 @@ class Tag < ApplicationRecord
   end
 
   def deletable?
-    people.none? && reports_using_name.empty?
+    holders_count.zero? && reports_using_name.empty?
   end
 
   def color_for_input
@@ -33,6 +33,10 @@ class Tag < ApplicationRecord
   end
 
   private
+
+  def holders_count
+    people.unscope(where: :discarded_at).count
+  end
 
   def keeps_report_default_name
     return unless name_changed?
@@ -46,7 +50,8 @@ class Tag < ApplicationRecord
   def ensure_deletable
     return if deletable?
 
-    reason = people.any? ? "#{people.count} #{'person'.pluralize(people.count)} still #{people.count == 1 ? 'has' : 'have'} it" : "the #{reports_using_name.to_sentence} #{reports_using_name.one? ? 'report excludes' : 'reports exclude'} it by default"
+    count = holders_count
+    reason = count.positive? ? "#{count} #{'person'.pluralize(count)} still #{count == 1 ? 'has' : 'have'} it" : "the #{reports_using_name.to_sentence} #{reports_using_name.one? ? 'report excludes' : 'reports exclude'} it by default"
     errors.add(:base, "#{name} can't be deleted, because #{reason}")
     throw :abort
   end

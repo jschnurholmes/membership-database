@@ -36,6 +36,7 @@ module Reports
       membership_cards: {
         label:    'Membership Cards',
         base:     'Person',
+        scope:    :with_membership,
         path:     'reports_membership_cards_path',
         formats:  %i[html],
         filters:  %i[tags active_on members],
@@ -101,6 +102,11 @@ module Reports
 
     def base
       attributes[:base].constantize
+    end
+
+    def relation
+      scope = attributes[:scope]
+      scope ? base.public_send(scope) : base
     end
 
     def path_helper

@@ -102,6 +102,32 @@ $(document).ready(function() {
         }
     });
 
+    var setShownMembersChecked = function(checked) {
+        memberCheckboxes().each(function() {
+            this.checked = checked;
+            if (checked) {
+                selectedMembers.add(this.value);
+            } else {
+                selectedMembers.delete(this.value);
+            }
+        });
+        updateHiddenMemberNotice();
+    };
+
+    reportFilterModal.on('click', '#member-filter-select-all', function() {
+        setShownMembersChecked(true);
+    });
+
+    reportFilterModal.on('click', '#member-filter-deselect-all', function() {
+        setShownMembersChecked(false);
+    });
+
+    reportFilterModal.on('click', '#member-filter-clear', function() {
+        selectedMembers.clear();
+        memberCheckboxes().prop('checked', false);
+        updateHiddenMemberNotice();
+    });
+
     reportFilterModal.on('submit', '#report-filter-form', function() {
         var form = $(this);
         form.find('input.hidden-member-selection').remove();

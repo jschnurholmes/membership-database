@@ -43,7 +43,7 @@ class ReportsController < ApplicationController
     return head :not_found unless report.filters.include?(:members)
 
     query = params.fetch(:q, {}).permit(*report.permitted_params)
-    render partial: 'reports/member_options', locals: { people: member_filter_people(query), selected_ids: [] }
+    render partial: 'reports/member_options', locals: { people: member_filter_people(report, query), selected_ids: [] }
   end
 
   # GET /reports/:report/filters
@@ -112,6 +112,6 @@ class ReportsController < ApplicationController
   def report_selection(key)
     report = Reports::Definition.find(key)
     query  = params.fetch(:q, {}).permit(*report.permitted_params, :s)
-    Reports::Selection.new(report.base, query)
+    Reports::Selection.new(report.relation, query)
   end
 end

@@ -12,7 +12,6 @@ class MembershipsController < ApplicationController
         @pagy, @memberships = paginate(@q.result.order(:id).preload(:membership_type, :mailing_preference, :members, :membership_periods))
         render :index
       end
-      format.csv {send_csv Membership.to_csv}
     end
   end
 

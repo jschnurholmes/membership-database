@@ -44,4 +44,16 @@ module ApplicationHelper
       end.join
     end.html_safe
   end
+
+  def tag_text_class(tag)
+    return unless tag.color.to_s.match?(Tag::COLOR_FORMAT)
+
+    hex = tag.color.length == 3 ? tag.color.chars.map { |c| c * 2 }.join : tag.color
+    red, green, blue = hex.scan(/../).map do |pair|
+      channel = pair.hex / 255.0
+      channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055)**2.4
+    end
+    luminance = 0.2126 * red + 0.7152 * green + 0.0722 * blue
+    luminance > 0.179 ? 'text-dark' : 'text-white'
+  end
 end

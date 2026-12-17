@@ -26,6 +26,7 @@ module Reports
     def normalize(query)
       query = query.transform_values { |value| value.is_a?(Array) ? value.reject(&:blank?) : value }.
                     reject { |_key, value| value.blank? }
+      return query.slice(:with_members, :s) if query.key?(:with_members)
 
       tag_names = query.delete(:tag_names)
       tag_mode  = query.delete(:tag_mode)

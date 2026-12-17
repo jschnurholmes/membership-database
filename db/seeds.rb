@@ -8,7 +8,7 @@
 
 config = YAML::load_file(File.join(Rails.root, 'db', 'seeds.yml'))
 [State, MailingPreference, PhoneType, EmailType, AddressType, MembershipType, Tag].each do |klass|
-  klass.create(config[klass.table_name])
+  klass.create!(config[klass.table_name])
 end
 
 #Membership Periods

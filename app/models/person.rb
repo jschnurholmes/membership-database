@@ -36,11 +36,29 @@ class Person < ApplicationRecord
     where(id: joins(:memberships).where(memberships: { mailing_preference_id: ids.flatten }).select(:id))
   }
 
+  scope :with_membership, -> { where(id: joins(:memberships).select(:id)) }
+
   scope :with_members, ->(*ids) { where(id: ids.flatten) }
 
-  scope :active_on, ->(date) {
-    where(id: Membership.active_on(date).joins(:members).select('memberships_people.person_id'))
-  }
+  scope :active_on, ->(date) { where(id: active_ids_on(date)) }
+
+  def self.active_ids_on(date)
+    Membership.active_on(date).joins(:members).select('memberships_people.person_id')
+  end
+
+  scope :sort_by_status_asc,  -> { order(Arel.sql("people.id IN (#{active_ids_on(Organization.today).to_sql}) DESC")) }
+  scope :sort_by_status_desc, -> { order(Arel.sql("people.id IN (#{active_ids_on(Organization.today).to_sql}) ASC")) }
+
+  scope :sort_by_expiration_date_asc,  -> { order(Arel.sql("(#{expiration_date_sql}) IS NULL, (#{expiration_date_sql}) ASC")) }
+  scope :sort_by_expiration_date_desc, -> { order(Arel.sql("(#{expiration_date_sql}) IS NULL, (#{expiration_date_sql}) DESC")) }
+
+  def self.expiration_date_sql
+    Membership.joins(:membership_periods).
+      joins('INNER JOIN memberships_people ON memberships_people.membership_id = memberships.id').
+      where('memberships_people.person_id = people.id').
+      select('MAX(membership_periods.expiration_date)').
+      to_sql
+  end
 
   # Current members and each period's recorded members, so a gap in either source drops no one.
   scope :in_membership_periods, ->(*period_ids) {

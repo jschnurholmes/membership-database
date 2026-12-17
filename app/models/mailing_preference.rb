@@ -3,6 +3,10 @@ class MailingPreference < ApplicationRecord
 
   USE_NOUN = 'membership'.freeze
 
+  def self.ransackable_attributes(auth_object = nil)
+    %w[id name]
+  end
+
   has_many :memberships
 
   def self.uses_by_id

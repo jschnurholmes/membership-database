@@ -13,10 +13,10 @@
   %thead
     %tr
       %th= sort_link @q, :id, model_class.human_attribute_name(:id), page: nil
-      %th= sort_link @q, :membership_type_id, model_class.human_attribute_name(:membership_type_id), page: nil
-      %th= sort_link @q, :membership_period_id, model_class.human_attribute_name(:membership_period_id), page: nil
+      %th= sort_link @q, :membership_type_name, model_class.human_attribute_name(:membership_type_id), page: nil
+      %th= sort_link @q, :latest_period, model_class.human_attribute_name(:membership_period_id), page: nil
       %th= sort_link @q, :member_names, model_class.human_attribute_name(:member_names), page: nil
-      %th= sort_link @q, :mailing_preference, model_class.human_attribute_name(:mailing_preference), page: nil
+      %th= sort_link @q, :mailing_preference_name, model_class.human_attribute_name(:mailing_preference), page: nil
       - if show_actions
         %th=t '.actions', :default => t("helpers.actions")
   %tbody
@@ -25,7 +25,7 @@
         %td= link_to membership.id, membership_path(membership)
         %td= membership.membership_type
         %td= membership.membership_periods.latest
-        %td= raw member_name_links(membership.members)
+        %td= raw member_name_links(membership.members.sort_by(&:id))
         %td= membership.mailing_preference
         - if show_actions
           %td
